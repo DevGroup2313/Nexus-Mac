@@ -8,7 +8,16 @@ See LICENCE.txt.
 
 Nexus keeps a home's devices, backups, network and services safe in one place, on the home's own devices, and gives a family's businesses a side of their own, kept apart and joined only when its owner chooses. It is one of the apps of the Offline Project, with Ingenium, Phaistos and Clavis.
 
-The app is being built. This repository holds its logo and its sounds now; the app's files will follow here.
+Nexus 0.1 is the first build to install: the app's look, its live 3D logo and sphere, its sounds and its keys, with the example home it shows. Its services (backups, devices, the family home) are being built. This repository holds the app for Mac, with its logo and its sounds; the cloud build makes the app from these files, tests it, and puts it on the Releases page. The app runs on the device alone, keeps its settings on the device, and sends nothing anywhere.
+
+## Install Nexus on a Mac
+
+1. Open the Releases page: https://github.com/DevGroup2313/nexus-mac/releases/latest
+2. Download **Nexus-Mac-Apple-Silicon.zip** for a Mac with Apple silicon (M1 and later, such as a Mac mini), or **Nexus-Mac-Intel.zip** for an Intel Mac. The release lists the oldest macOS each one runs on.
+3. Unzip it and drag **Nexus** to Applications.
+4. The first time, right-click Nexus and choose Open. On macOS 15, open System Settings, Privacy & Security, and press Open Anyway. `MACOS_IF_BLOCKED.txt` has the details.
+
+Each new build replaces the files on the Releases page; download it again and replace the app in Applications. Nexus's settings are kept on the Mac by the Mac's own web view, for Nexus alone, and stay from one version to the next.
 
 ## The logo
 
@@ -39,6 +48,14 @@ The knot and the sphere are drawn as shapes (the owner's words, 4 December 2026:
 | `art/logo/live.html` | The logo, live: it sways and turns as Ingenium's seal does, turns toward the pointer, glistens, and plays a flourish when pressed. Under the pointer it lifts a little; pressed, it sinks and sounds as Ingenium's logo does. Its Stone key shows the four stones in turn. |
 | `src/famseal.js` | The family's seals as keys, each as its own app draws it: Ingenium's seal now, in its layers, with its own sway, tilt, press and flourishes, and nothing drawn round it. `NXFAM.mount(host, name, size)` puts one into a page; `NXFAM.add(name, seal)` adds any app made later. |
 | `tools/logo_art.js` | Paints the pictures above from `src/nx3d.js`. |
+| `nexus.html` | The whole app: one page, with its drawings, its sounds and its fonts inside it. The same page the preview shows, marked as the app (the preview's own bar is hidden). |
+| `nexus_app.py` | The window. It serves `nexus.html` on the Mac's own loopback address (127.0.0.1, port 17986), to the window alone, and opens it in a window drawn by the Mac's WebKit. `--selftest out.json` checks the page and the server and closes. |
+| `nexus.spec` | The recipe PyInstaller follows to make `Nexus.app`. |
+| `nexus.icns`, `nexus.png` | The app's icon. |
+| `app.json` | Who the app is: its name, its id (`com.yannieforest.nexus`) and its version (0.1). |
+| `MACOS_IF_BLOCKED.txt` | What to do if the Mac will not open the app. |
+| `.github/workflows/build-mac.yml` | The cloud build: the app for Apple silicon and for Intel, each tested before it is published. |
+| `tools/publish_release.sh` | Puts a finished app on the Releases page. |
 
 To paint the pictures again, from the repository's root:
 
@@ -52,7 +69,7 @@ It needs Playwright's Chromium and, for the glisten strip, Python with Pillow.
 
 Nexus sounds as Ingenium sounds (the owner's words, 4 December 2026: "I want you to add the same sound and 3D animation from Ingenium for Nexus. I want full and exact parity."). `src/nxsound.js` is Ingenium's sound module (its R176) carried over whole: the same voices with the same names, the same level (0.55 unless changed), the same gaps between sounds, the same rules for when a sound may play, the same controls (On and Off, a volume named in words, More sound choices, Test the sounds) and the same panel of choices. Only the names of the places, its storage key (`nexus_sound_1`, kept on the device) and the keys it listens to are Nexus's own. Each sound is made on the device as it plays; nothing is recorded or fetched. A browser lets no page sound before it has been touched, so the sound wakes at the first touch, click or key; on a touch screen also as the finger lifts, which is the moment a browser counts as the touch. Each time, until the sound runs, one silent sample is started inside the touch, which Safari and some tablets' browsers need. An iPhone or iPad set to silent keeps a web page's sounds silent; a page cannot wake a sound the device holds back.
 
-The logo pressed, or the knot or its stone at the heart of the sphere, makes the sound Ingenium makes for its logo (Page set). On the sphere, as on Ingenium's 3D heads, a jewel the pointer comes onto ticks (Key touch) and a jewel pressed taps (Key press). As Ingenium's logo does, the logo lifts a little under a mouse, sinks and draws in when pressed (in 0.08 seconds), and comes back in 0.35 seconds on Ingenium's own curve. Ingenium does not make the device vibrate, so Nexus does not either.
+The logo pressed, or the knot or its stone at the heart of the sphere, makes the sound Ingenium makes for its logo (Page set). On the sphere, as on Ingenium's 3D heads, a jewel the pointer comes onto ticks (Key touch) and a jewel pressed taps (Key press). As Ingenium's logo does, the logo lifts a little under a mouse, sinks and draws in when pressed (in 0.08 seconds), and comes back in 0.35 seconds on Ingenium's own curve. Under a finger, a key goes down the moment it is touched and stays down at least 0.15 seconds, however quick the tap; the device answers too, where it can: the Nexus app's own firm tap on an iPhone or an Android device, or a short pulse in a phone's browser that offers one to pages (the owner's words, 4 December 2026: "the buttons feel empty with no heavy press or sound").
 
 ## The name
 
