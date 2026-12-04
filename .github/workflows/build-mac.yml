@@ -132,6 +132,17 @@ jobs:
                       worst = max(worst, v)
                       rows.append((v, os.path.relpath(p, app)))
           rows.sort(reverse=True)
+          # macOS also refuses to open the app on a system older than the one its Info.plist names, whatever its
+          # program files would allow, so the oldest macOS it runs on is the later of the two
+          import plistlib
+          with open(os.path.join(app, "Contents", "Info.plist"), "rb") as fh:
+              named = str(plistlib.load(fh).get("LSMinimumSystemVersion") or "0.0")
+          m = re.match(r"(\d+)\.(\d+)", named + ".0")
+          if m:
+              v = (int(m.group(1)), int(m.group(2)))
+              if v > worst:
+                  worst = v
+              rows.insert(0, (v, "Contents/Info.plist (LSMinimumSystemVersion)"))
           print("### Oldest macOS the app runs on: %d.%d" % worst)
           for v, f in rows[:4]:
               print("* %d.%d: `%s`" % (v[0], v[1], f))
