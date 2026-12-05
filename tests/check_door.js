@@ -1,7 +1,8 @@
 // Checks Nexus's door: the constellation by default, the sphere and the vault as its alternates, chosen under Display alone (from 0.4 the door
 // has no chooser of its own); going in; the knot in the top bar opening it again; the light at its corner; the switch that opens straight to the
 // app; the Guide; the sound for entering Nexus; the keyboard; Still motion; the narrow widths; the sphere and the vault whole in the window
-// (from 0.7); no errors.
+// (from 0.7); no errors. From 0.8 the door is the sign-in's: before Nexus is made yours it has one star, You, whose card makes Nexus yours or,
+// with Not now, lets you look around first; this check goes in that way, and tests/check_signin.js checks the sign-in itself.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nxd_';
@@ -20,6 +21,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const toast = () => p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; });
   // going in takes under a second; a computer drawing the sphere without a graphics chip can be slower, so wait up to two and a half seconds
   const shut = async () => { for (let t = 0; t < 2500; t += 100) { if (!(await door()).shown) return true; await sleep(100); } return !(await door()).shown; };
+  // the first card, in the door: before Nexus is made yours, You (or Enter) shows it, and Not now goes in to look around
+  const firstCard = () => p.waitForFunction(() => { const c = document.getElementById('sgCard'); return !!c && document.getElementById('introDoor').contains(c) && /Make Nexus yours/.test(c.textContent); }, null, { timeout: 5000 }).then(() => true, () => false);
+  const notNow = async () => { await p.click('#sgCard [data-sg="later"]'); };
   // the sounds played since a moment: going in through any door sounds Entering Nexus once (the sound module keeps the last 24 it played)
   const played = () => p.evaluate(() => window.NXSound.count());
   const rooms = c0 => p.evaluate(c0 => { const n = window.NXSound.count() - c0, h = window.NXSound.history(); return h.slice(Math.max(0, h.length - n)).filter(x => x.role === 'room').length; }, c0);
@@ -42,9 +46,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   ok(s0.full && s0.over, 'the door fills the window and covers the app', s0);
   ok(s0.design === '3' && s0.shown.join() === '3', 'the constellation is the door at the start', s0.shown);
   ok(!s0.chooser.length, 'the door carries no chooser of designs of its own (it is under Display)', s0.chooser);
-  ok(s0.stars.join() === 'You,Someone else', 'its stars: You, and Someone else to add', s0.stars);
+  ok(s0.stars.join() === 'You', 'its one star, before Nexus is made yours: You', s0.stars);
   ok(/^[IVXLCDM]+ · [A-Z]+ · M+[CDLXVI]*$/.test(s0.date), 'the date in Latin', s0.date);
-  ok(s0.enter === 'Enter' && s0.ver && s0.ver === s0.page && /Designed and built by/.test(s0.foot), 'Enter; the page\'s version and the credit line at its foot', { enter: s0.enter, ver: s0.ver, page: s0.page, foot: s0.foot });
+  ok(s0.enter === 'Make Nexus yours' && s0.ver && s0.ver === s0.page && /Designed and built by/.test(s0.foot), 'its Enter offers to make Nexus yours; the page\'s version and the credit line at its foot', { enter: s0.enter, ver: s0.ver, page: s0.page, foot: s0.foot });
   ok(s0.inert && s0.bar === 'none', 'the app behind it cannot be reached; no scroll bar is shown', s0);
   await p.screenshot({ path: OUT + 'stars.png' });
 
@@ -53,19 +57,24 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const c1 = await counts(2000);
   ok(!c1.sphere && !c1.logoBar && c1.ndKnot3 > 0, 'with the door open, Home\'s sphere and the bar\'s knot rest, and the door\'s knot draws', c1);
 
-  // 3. Someone else: a note, and the door stays. The knot at its heart plays its flourish and opens nothing. The date says the whole day
-  await p.click('#ndStars .star.add'); await sleep(300);
-  ok(/sign-in/.test(await toast()) && (await door()).shown, 'Someone else\'s star says a profile comes with the sign-in, and the door stays', await toast());
+  // 3. You: the first card stands in the door, in the place of its keys, and Back puts the keys back. The knot at its heart plays its
+  // flourish and opens nothing. The date says the whole day
+  await p.click('#ndStars .star:not(.add)');
+  const fc = await firstCard(); const fk = await p.evaluate(() => getComputedStyle(document.querySelector('#ndD3 .nd-keys')).display);
+  ok(fc && fk === 'none' && (await door()).shown, 'You: the card to make Nexus yours stands in the door, in the place of its keys', { fc, fk });
+  await p.screenshot({ path: OUT + 'first_card.png' });
+  await p.click('#sgCard [data-sg="back"]'); await sleep(300);
+  ok(!(await p.$('#sgCard')) && (await p.evaluate(() => getComputedStyle(document.querySelector('#ndD3 .nd-keys')).display)) !== 'none', 'Back: the card goes, and the door\'s keys come back');
   await p.click('#ndKnot3'); await sleep(900);
   ok((await door()).shown, 'the knot at the door\'s heart opens nothing');
   await p.click('#ndD3 [data-nd-date]'); await sleep(300);
   ok(/\b20\d\d\.$/.test(await toast()), 'the date, pressed, says the whole day', await toast());
 
-  // 4. your star lets you in: the door goes, and the app comes back whole
+  // 4. your star, then Not now: look around first, lets you in: the door goes, and the app comes back whole
   let c0 = await played();
-  await p.click('#ndStars .star:not(.add)'); await shut(); await sleep(150);
+  await p.click('#ndStars .star:not(.add)'); await firstCard(); await notNow(); await shut(); await sleep(150);
   let d1 = await door();
-  ok(!d1.shown && !d1.on && !d1.inert, 'your star lets you in, and the app comes back whole', d1);
+  ok(!d1.shown && !d1.on && !d1.inert, 'your star, then Not now, lets you in, and the app comes back whole', d1);
   ok(await rooms(c0) === 1, 'going in sounds Entering Nexus, once', await rooms(c0));
   const c2 = await counts(1500);
   ok(!c2.ndKnot3, 'once in, the door\'s knot rests', c2);
@@ -73,8 +82,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   // 5. the knot in the top bar opens the door again; Enter lets you in
   await p.click('#brand'); await sleep(1200);
   ok((await door()).shown, 'the knot in the top bar opens the door again');
-  await p.click('#ndD3 [data-nd-enter]');
-  ok(await shut(), 'Enter lets you in');
+  await p.click('#ndD3 [data-nd-enter]'); ok(await firstCard(), 'Enter shows the first card too');
+  await notNow();
+  ok(await shut(), 'and Not now lets you in');
 
   // 6. the sphere, chosen under Display, opened by the knot in the top bar, kept across a new start and shown from the first picture
   const underDisplay = async v => { await p.click('#dispKey'); await sleep(400); await p.click('#mDoor button[data-v="' + v + '"]'); await sleep(300);
@@ -86,21 +96,21 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const sp = await p.evaluate(() => ({ design: document.getElementById('introDoor').getAttribute('data-design'), shown: [1, 2, 3].filter(n => !document.getElementById('ndD' + n).hidden), door: window.__nx.st.door,
     who: [...document.querySelectorAll('#ndWho button')].map(e => e.textContent), cv: !!document.querySelector('#ndD1 canvas#ndSph'), foot: !!document.querySelector('#ndD1 #ndFoot') }));
   ok(sp.design === '1' && sp.shown.join() === '1' && sp.door === 'sphere' && sp.foot, 'the knot in the top bar opens the sphere door, with the credit line at its foot', sp);
-  ok(sp.cv && sp.who.length === 2, 'Nexus\'s sphere, and a key for each: You, Someone else', sp.who);
+  ok(sp.cv && sp.who.length === 1 && sp.who[0] === 'You', 'Nexus\'s sphere, and a key for its one person: You', sp.who);
   await p.screenshot({ path: OUT + 'sphere.png' });
-  await p.click('#ndWho [data-nd-pick="1"]'); await sleep(1600);
   const sp1 = await p.evaluate(() => ({ front: window.__nx.door.state().front, enter: document.querySelector('#ndD1 [data-nd-enter]').textContent }));
-  ok(sp1.front === 1 && sp1.enter === 'Add someone else', 'Someone else chosen on the sphere: Enter offers to add them', sp1);
-  await p.click('#ndD1 [data-nd-enter]'); await sleep(300);
-  ok(/sign-in/.test(await toast()) && (await door()).shown, 'and says a profile comes with the sign-in; the door stays', await toast());
-  await p.click('#ndWho [data-nd-pick="0"]'); await sleep(1600);
+  ok(sp1.front === 0 && sp1.enter === 'Make Nexus yours', 'on the sphere, Enter offers to make Nexus yours', sp1);
+  await p.click('#ndD1 [data-nd-enter]');
+  const spc = await p.evaluate(() => { const c = document.getElementById('sgCard'), k = document.querySelector('#ndD1 .nd-keys'); return !!c && !!k && c.nextElementSibling === k; });
+  ok(await firstCard() && spc, 'and its card stands just above the sphere\'s keys', spc);
+  await p.click('#sgCard [data-sg="back"]'); await sleep(300);
   await p.goto('about:blank'); await p.goto(URL_);
   const sp2 = await p.evaluate(() => { const d = document.getElementById('introDoor'); return { shown: !d.hidden, design: d.getAttribute('data-design'), d1: !document.getElementById('ndD1').hidden, d3: !document.getElementById('ndD3').hidden }; });
   ok(sp2.shown && sp2.design === '1' && sp2.d1 && !sp2.d3, 'kept across a new start: the sphere door from the first picture', sp2);
   await sleep(2200);
   c0 = await played();
-  await p.click('#ndD1 [data-nd-enter]');
-  ok(await shut(), 'on the sphere, Enter lets you in');
+  await p.click('#ndD1 [data-nd-enter]'); await firstCard(); await notNow();
+  ok(await shut(), 'on the sphere, Enter, then Not now, lets you in');
   await sleep(150); ok(await rooms(c0) === 1, 'and sounds Entering Nexus, once', await rooms(c0));
 
   // 7. the vault, chosen under Display: its bolts draw back for you, then the door opens
@@ -109,15 +119,15 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   await p.click('#brand'); await sleep(1500);
   const va = await p.evaluate(() => ({ design: document.getElementById('introDoor').getAttribute('data-design'), bolts: document.querySelectorAll('#ndBolts .v-bolt').length,
     who: [...document.querySelectorAll('#ndVwho .v-who')].map(e => e.getAttribute('aria-label')), read: document.getElementById('ndVread').textContent }));
-  ok(va.design === '2' && va.bolts === 6 && va.who.length === 2 && /You opens straight away/.test(va.read), 'the vault door: six bolts, a medallion for each, the reading under the dial', va);
+  ok(va.design === '2' && va.bolts === 6 && va.who.length === 1 && /You: make Nexus yours/.test(va.read), 'the vault door: six bolts, a medallion for its one person, the reading under the dial', va);
   await p.screenshot({ path: OUT + 'vault.png' });
   c0 = await played();
-  await p.click('#ndVwho .v-who:not(.add)'); await sleep(250);
+  await p.click('#ndVwho .v-who:not(.add)'); await firstCard(); await notNow(); await sleep(250);
   const vo = await p.evaluate(() => document.getElementById('ndVault').classList.contains('open'));
   await p.screenshot({ path: OUT + 'vault_open.png' });
   await sleep(700); await p.screenshot({ path: OUT + 'vault_opening.png' });
   await sleep(700); const vs = await shut();
-  ok(vo && vs, 'your medallion draws the bolts back, then the door opens', { open: vo, shut: vs });
+  ok(vo && vs, 'your medallion, then Not now, draws the bolts back, then the door opens', { open: vo, shut: vs });
   await sleep(150); ok(await rooms(c0) === 1, 'and the vault sounds Entering Nexus, once, though its bolts take longer than the sound waits for a press', await rooms(c0));
 
   // 8. Display: Door, with the three and a line on what it does; the constellation chosen again
@@ -173,15 +183,18 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   for (let i = 0; i < 14; i++) { await p.keyboard.press('Tab'); inDoor.push(await p.evaluate(() => { const a = document.activeElement;
     return document.getElementById('introDoor').contains(a) ? 'door' : !a || a === document.body ? 'page' : (a.id || a.className || a.tagName); })); }
   ok(k0 && inDoor.every(w => w === 'door' || w === 'page') && inDoor.filter(w => w === 'door').length >= 12, 'by the keyboard: Enter in hand, and Tab never reaches the app behind the door', { k0, inDoor });
-  await p.focus('#ndD3 [data-nd-enter]'); await p.keyboard.press('Enter'); await shut(); await sleep(100);
+  await p.focus('#ndD3 [data-nd-enter]'); await p.keyboard.press('Enter'); await firstCard(); await sleep(200);
+  const kc = await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('name'));
+  ok(kc === 'name', 'Enter shows the first card, with its first field in hand', kc);
+  await p.focus('#sgCard [data-sg="later"]'); await p.keyboard.press('Enter'); await shut(); await sleep(100);
   const k1 = await p.evaluate(() => [document.getElementById('introDoor').hidden, document.activeElement && document.activeElement.id]);
-  ok(k1[0] && k1[1] === 'brand', 'Enter lets you in, and the knot in the bar has the focus back', k1);
+  ok(k1[0] && k1[1] === 'brand', 'Not now, by the keyboard, lets you in, and the knot in the bar has the focus back', k1);
 
   // 13. Motion: Still. The door goes at once
   await p.evaluate(() => { window.__nx.st.motion = 'still'; window.__nx.apply(); });
   await p.click('#brand'); await sleep(200);
   const m0 = (await door()).shown;
-  await p.click('#ndD3 [data-nd-enter]'); await sleep(120);
+  await p.click('#ndD3 [data-nd-enter]'); await firstCard(); await notNow(); await sleep(120);
   ok(m0 && !(await door()).shown, 'Motion: Still. The door comes and goes at once');
   await p.evaluate(() => { window.__nx.st.motion = 'full'; window.__nx.apply(); });
 

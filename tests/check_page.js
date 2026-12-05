@@ -14,8 +14,10 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const box = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), d: c.display }; }, sel);
   ok((await box('.top')).h === 46, 'the top bar is 46 pixels tall', await box('.top'));
   const keys = await p.evaluate(() => [...document.querySelectorAll('#topTools > *')].map(k => ({ id: k.id, h: Math.round(k.getBoundingClientRect().height), vis: getComputedStyle(k).display !== 'none', text: k.innerText.trim() })));
-  ok(keys.length === 8 && keys.every(k => k.vis), 'eight keys in the cluster, all shown', keys.map(k => k.id + ':' + k.text));
-  ok(keys.filter(k => k.id !== 'topChevron').every(k => k.h === 21), 'every key is 21 pixels tall', keys.map(k => k.h));
+  // the person key (from 0.8) stands in the cluster only while someone is in (tests/check_signin.js checks it then)
+  const shown = keys.filter(k => k.id !== 'sgKey'), person = keys.find(k => k.id === 'sgKey');
+  ok(shown.length === 8 && shown.every(k => k.vis) && !!person && !person.vis, 'eight keys in the cluster, all shown; the person key waits for someone to be in', keys.map(k => k.id + ':' + k.text));
+  ok(shown.filter(k => k.id !== 'topChevron').every(k => k.h === 21), 'every key is 21 pixels tall', shown.map(k => k.h));
   // the side folds
   const side0 = await box('#side'), main0 = await box('#main');
   await p.click('#navChevron'); await sleep(500);

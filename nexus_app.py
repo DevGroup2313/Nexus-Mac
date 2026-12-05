@@ -29,7 +29,7 @@ import urllib.request
 APP_NAME = "Nexus"
 PAGE = "nexus.html"
 PORT0 = 17986          # Nexus's own port (Phaistos uses 17973), and the nine after it if it is taken
-VERSION = "0.7"
+VERSION = "0.8"
 PAPER = "#EEF2FB"      # the window's colour while the page opens: the page's own day paper
 
 
@@ -182,6 +182,7 @@ def selftest(out):
         res["title_ok"] = "<title>Nexus</title>" in text
         res["sound_ok"] = "NXSound" in text
         res["drawing_ok"] = "NX3" in text
+        res["signin_ok"] = 'P="nexus-signin"' in text
         res["foreign_host_refused"] = fetch(base + "/" + PAGE, host="example.org")[0] == 421
         res["other_files_refused"] = fetch(base + "/nexus_app.py")[0] == 404
         try:
@@ -195,7 +196,7 @@ def selftest(out):
                 res["window_kind"] = "winforms (WebView2)"
         except Exception as e:
             res["webview_error"] = "%s: %s" % (type(e).__name__, e)
-        res["ok"] = (code == 200 and res["title_ok"] and res["sound_ok"] and res["drawing_ok"]
+        res["ok"] = (code == 200 and res["title_ok"] and res["sound_ok"] and res["drawing_ok"] and res["signin_ok"]
                      and res["foreign_host_refused"] and res["other_files_refused"] and "webview_error" not in res)
         httpd.shutdown()
     except Exception as e:
