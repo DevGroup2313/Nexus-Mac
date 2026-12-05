@@ -7,7 +7,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const b = await pw.chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-  await p.goto(URL_); await sleep(2500);
+  // the door stands over the page at each start; these checks are of the page behind it (tests/check_door.js checks the door)
+  const noDoor = async () => { await p.evaluate(() => { const d = document.getElementById('introDoor'); if (d) d.hidden = true; }); await sleep(300); };
+  await p.goto(URL_); await sleep(2500); await noDoor();
   await p.screenshot({ path: OUT + 'day.png' });
   const box = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), d: c.display }; }, sel);
   ok((await box('.top')).h === 46, 'the top bar is 46 pixels tall', await box('.top'));
@@ -25,7 +27,7 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const focusOk = await p.evaluate(() => document.activeElement && document.activeElement.id);
   ok(focusOk === 'navHandle', 'the focus moves to the key that brings it back', focusOk);
   // kept across a new start
-  await p.reload(); await sleep(2000);
+  await p.reload(); await sleep(2000); await noDoor();
   ok((await box('#side')).d === 'none', 'the fold is kept across a new start');
   await p.click('#navHandle'); await sleep(600);
   ok((await box('#side')).d !== 'none' && (await box('#navHandle')).d === 'none', 'the handle brings the side back');
@@ -49,7 +51,7 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   // About
   await p.click('#aboutKey'); await sleep(500);
   const ab = await p.evaluate(() => ({ open: !document.getElementById('about').hidden, ver: document.getElementById('abVer').textContent, where: document.getElementById('abWhere').textContent, focus: document.activeElement.id }));
-  ok(ab.open && ab.ver === '0.2' && ab.focus === 'abClose', 'About opens with the version, its Close key in hand', ab);
+  ok(ab.open && ab.ver === '0.3' && ab.focus === 'abClose', 'About opens with the version, its Close key in hand', ab);
   await p.screenshot({ path: OUT + 'about.png' });
   await p.keyboard.press('Escape'); await sleep(300);
   ok(await p.evaluate(() => document.getElementById('about').hidden && document.activeElement.id === 'aboutKey'), 'Escape closes About and gives the focus back');

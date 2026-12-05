@@ -41,6 +41,10 @@ const nextOf = i => (i + 1) % 6;
   ok(flick.every(v => v === flick[0]), 'at the very edge of its foot the sphere does not rise and fall in turn', { edge, flick });
   // press: it sinks; let go, the next device opens and the sphere turns to bring its jewel to the front
   await move(ring[0], ring[1], 2); await sleep(400);
+  // the sphere leans a little toward a pointer held over it, and a jewel can come under the place found at the start: find the ring again,
+  // where it is now (Nexus 0.3: the door at the start changes when the sphere first turns, and the old place had come to lie on a jewel)
+  let rp = ring;
+  for (let k = 0; k < 5 && (await p.evaluate(([x, y]) => window.__nx.sphere().hit(x, y), rp)) !== 'sphere'; k++) { rp = await where('ring'); await move(rp[0], rp[1], 2); await sleep(400); }
   const a0 = await st();
   await p.mouse.down(); await sleep(120);
   let s2 = await tf(); const sink = s2.t.match(/translateY\(([\d.]+)px\) scale\(0\.96\)/);
