@@ -82,8 +82,9 @@ const nextOf = i => (i + 1) % 6;
   let kn = await centre(); await move(kn[0], kn[1]); await sleep(500); kn = await centre(); await move(kn[0], kn[1]); await sleep(300);
   const kk = await p.evaluate(([x, y]) => window.__nx.sphere().hit(x, y), kn);
   await p.mouse.down(); await p.mouse.up(); await sleep(300);
-  const toast = await p.evaluate(() => document.getElementById('toast').textContent);
-  ok(/Nexus/.test(toast) && (kk === 'knot' || kk === 'gem'), 'the knot pressed (at its heart, its stone) still says its name', { kk, toast });
+  const toast = await p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; });
+  // her words (5 December 2026): "remove the little popup card that appears on the screen when I click on the Nexus logo": from 0.4 the knot plays alone
+  ok(!toast && (kk === 'knot' || kk === 'gem'), 'the knot pressed (at its heart, its stone) plays and shows no card', { kk, toast });
   // the keyboard
   await move(corner[0] - 600, corner[1], 2); await sleep(1500);
   await p.focus('#sphere');

@@ -1,6 +1,6 @@
-// Checks Nexus's door: the constellation by default, the sphere and the vault as its alternates; going in; the knot in the top bar opening it
-// again; the light at its corner; the switch that opens straight to the app; the Guide; the sound for entering Nexus; the keyboard; Still motion;
-// the narrow widths; no errors.
+// Checks Nexus's door: the constellation by default, the sphere and the vault as its alternates, chosen under Display alone (from 0.4 the door
+// has no chooser of its own); going in; the knot in the top bar opening it again; the light at its corner; the switch that opens straight to the
+// app; the Guide; the sound for entering Nexus; the keyboard; Still motion; the narrow widths; no errors.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nxd_';
@@ -33,12 +33,17 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
       design: d.getAttribute('data-design'), shown: [1, 2, 3].filter(n => !document.getElementById('ndD' + n).hidden),
       stars: [...document.querySelectorAll('#ndStars .star .plate b')].map(e => e.textContent), date: document.querySelector('#ndD3 [data-nd-date]').textContent,
       enter: document.querySelector('#ndD3 [data-nd-enter]').textContent, ver: document.getElementById('ndVer').textContent, foot: document.getElementById('ndFoot').textContent.replace(/\s+/g, ' ').trim(),
+      page: document.querySelector('meta[name="version"]').content,
+      // her words (5 December 2026): "remove the different design for the introduction door setting from the introduction door header and fold it
+      // into the Display panel inside of the app instead"
+      chooser: [...d.querySelectorAll('button')].filter(k => /^(Constellation|Stars|Sphere|Vault)$/.test(k.textContent.trim()) || k.hasAttribute('data-v')).map(k => k.textContent),
       inert: ['.app', '#menu', '#about'].every(s => document.querySelector(s).hasAttribute('inert')), bar: getComputedStyle(d).scrollbarWidth }; });
   ok(s0.full && s0.over, 'the door fills the window and covers the app', s0);
   ok(s0.design === '3' && s0.shown.join() === '3', 'the constellation is the door at the start', s0.shown);
+  ok(!s0.chooser.length, 'the door carries no chooser of designs of its own (it is under Display)', s0.chooser);
   ok(s0.stars.join() === 'You,Someone else', 'its stars: You, and Someone else to add', s0.stars);
   ok(/^[IVXLCDM]+ · [A-Z]+ · M+[CDLXVI]*$/.test(s0.date), 'the date in Latin', s0.date);
-  ok(s0.enter === 'Enter' && s0.ver === '0.3' && /Designed and built by/.test(s0.foot), 'Enter; the version and the credit line at its foot', { enter: s0.enter, ver: s0.ver, foot: s0.foot });
+  ok(s0.enter === 'Enter' && s0.ver && s0.ver === s0.page && /Designed and built by/.test(s0.foot), 'Enter; the page\'s version and the credit line at its foot', { enter: s0.enter, ver: s0.ver, page: s0.page, foot: s0.foot });
   ok(s0.inert && s0.bar === 'none', 'the app behind it cannot be reached; no scroll bar is shown', s0);
   await p.screenshot({ path: OUT + 'stars.png' });
 
@@ -70,12 +75,16 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   await p.click('#ndD3 [data-nd-enter]');
   ok(await shut(), 'Enter lets you in');
 
-  // 6. the sphere, chosen at the door's corner, kept across a new start and shown from the first picture
-  await p.click('#brand'); await sleep(1200);
-  await p.click('#ndPick button[data-v="sphere"]'); await sleep(1500);
+  // 6. the sphere, chosen under Display, opened by the knot in the top bar, kept across a new start and shown from the first picture
+  const underDisplay = async v => { await p.click('#dispKey'); await sleep(400); await p.click('#mDoor button[data-v="' + v + '"]'); await sleep(300);
+    const got = await p.evaluate(() => [window.__nx.st.door, document.querySelector('#mDoor [aria-pressed="true"]').getAttribute('data-v')]);
+    await p.keyboard.press('Escape'); await sleep(300); return got; };
+  const chose = await underDisplay('sphere');
+  ok(chose.join() === 'sphere,sphere', 'Display: Door, the sphere chosen', chose);
+  await p.click('#brand'); await sleep(1500);
   const sp = await p.evaluate(() => ({ design: document.getElementById('introDoor').getAttribute('data-design'), shown: [1, 2, 3].filter(n => !document.getElementById('ndD' + n).hidden), door: window.__nx.st.door,
     who: [...document.querySelectorAll('#ndWho button')].map(e => e.textContent), cv: !!document.querySelector('#ndD1 canvas#ndSph'), foot: !!document.querySelector('#ndD1 #ndFoot') }));
-  ok(sp.design === '1' && sp.shown.join() === '1' && sp.door === 'sphere' && sp.foot, 'the sphere door, chosen at the corner, with the credit line at its foot', sp);
+  ok(sp.design === '1' && sp.shown.join() === '1' && sp.door === 'sphere' && sp.foot, 'the knot in the top bar opens the sphere door, with the credit line at its foot', sp);
   ok(sp.cv && sp.who.length === 2, 'Nexus\'s sphere, and a key for each: You, Someone else', sp.who);
   await p.screenshot({ path: OUT + 'sphere.png' });
   await p.click('#ndWho [data-nd-pick="1"]'); await sleep(1600);
@@ -93,9 +102,10 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   ok(await shut(), 'on the sphere, Enter lets you in');
   await sleep(150); ok(await rooms(c0) === 1, 'and sounds Entering Nexus, once', await rooms(c0));
 
-  // 7. the vault: its bolts draw back for you, then the door opens
-  await p.click('#brand'); await sleep(1200);
-  await p.click('#ndPick button[data-v="vault"]'); await sleep(1500);
+  // 7. the vault, chosen under Display: its bolts draw back for you, then the door opens
+  const chv = await underDisplay('vault');
+  ok(chv.join() === 'vault,vault', 'Display: Door, the vault chosen', chv);
+  await p.click('#brand'); await sleep(1500);
   const va = await p.evaluate(() => ({ design: document.getElementById('introDoor').getAttribute('data-design'), bolts: document.querySelectorAll('#ndBolts .v-bolt').length,
     who: [...document.querySelectorAll('#ndVwho .v-who')].map(e => e.getAttribute('aria-label')), read: document.getElementById('ndVread').textContent }));
   ok(va.design === '2' && va.bolts === 6 && va.who.length === 2 && /You opens straight away/.test(va.read), 'the vault door: six bolts, a medallion for each, the reading under the dial', va);
@@ -109,10 +119,13 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   ok(vo && vs, 'your medallion draws the bolts back, then the door opens', { open: vo, shut: vs });
   await sleep(150); ok(await rooms(c0) === 1, 'and the vault sounds Entering Nexus, once, though its bolts take longer than the sound waits for a press', await rooms(c0));
 
-  // 8. the door can be chosen under Display too, and both places agree
-  const md = await p.evaluate(() => { const k = [...document.querySelectorAll('#mDoor button')]; const t = k.map(e => e.textContent + ':' + e.getAttribute('data-v'));
-    k.find(e => e.getAttribute('data-v') === 'stars').click(); return { keys: t, door: window.__nx.st.door, pressed: document.querySelector('#mDoor [aria-pressed="true"]').getAttribute('data-v') }; });
-  ok(md.keys.join() === 'Constellation:stars,Sphere:sphere,Vault:vault' && md.door === 'stars' && md.pressed === 'stars', 'Display: Door, with the three, and the choice kept', md);
+  // 8. Display: Door, with the three and a line on what it does; the constellation chosen again
+  const md0 = await p.evaluate(() => ({ keys: [...document.querySelectorAll('#mDoor button')].map(e => e.textContent + ':' + e.getAttribute('data-v')),
+    hint: (document.querySelector('#mDoor + .mhint') || {}).textContent || '' }));
+  const md1 = await underDisplay('stars');
+  const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-preview-2')).door);
+  ok(md0.keys.join() === 'Constellation:stars,Sphere:sphere,Vault:vault' && /knot in the top bar/.test(md0.hint) && md1.join() === 'stars,stars' && kept === 'stars',
+    'Display: Door, with the three, a line on what it does, and the choice kept', { md0, md1, kept });
 
   // 9. the light at the door's corner: night, follow the system, light
   await p.click('#brand'); await sleep(1200);
@@ -171,24 +184,26 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   ok(m0 && !(await door()).shown, 'Motion: Still. The door comes and goes at once');
   await p.evaluate(() => { window.__nx.st.motion = 'full'; window.__nx.apply(); });
 
-  // 14. the narrow widths, each door: nothing spills sideways, and the corner keys cover nothing
+  // 14. the narrow widths, each door: nothing spills sideways, and the light's keys at the corner cover nothing. While the door stands Display
+  // cannot be reached, so the check sets each door as Display's Door key does
+  const setDoor = v => p.evaluate(v => { window.__nx.st.door = v; window.__nx.apply(); }, v);
   const sizes = [[1280, 800], [1024, 768], [900, 760], [760, 1000], [600, 900], [390, 844], [844, 390], [360, 740]];
   await p.click('#brand'); await sleep(1200);
   for (const [w, h] of sizes) {
     await p.setViewportSize({ width: w, height: h });
     for (const v of ['stars', 'sphere', 'vault']) {
-      await p.click('#ndPick button[data-v="' + v + '"]'); await sleep(900);
+      await setDoor(v); await sleep(900);
       const m = await p.evaluate(() => { const d = document.getElementById('introDoor'); d.scrollTop = 0;
         const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-        const keys = [R(document.getElementById('ndPick')), R(document.getElementById('ndTheme'))], sec = document.getElementById('ndD' + d.getAttribute('data-design'));
+        const keys = [R(document.getElementById('ndTheme'))], sec = document.getElementById('ndD' + d.getAttribute('data-design'));
         const parts = [...sec.querySelectorAll('h1,[data-nd-date],.nd-sub,.nd-lede,.nd-keys,.nd-tour,.nd-straight,.plate,canvas,.v-frame,.cart')].filter(e => e.offsetParent && R(e).width > 0);
         const under = parts.filter(e => keys.some(k => hit(k, R(e)))).map(e => e.className || e.tagName);
-        return { sw: d.scrollWidth, iw: innerWidth, keysApart: !hit(keys[0], keys[1]), under, keysIn: keys.every(k => k.left >= 0 && k.right <= innerWidth) }; });
-      ok(m.sw <= m.iw && m.keysApart && m.keysIn && !m.under.length, `${w}x${h}, ${v}: nothing spills sideways, the corner keys cover nothing`, m);
+        return { sw: d.scrollWidth, iw: innerWidth, under, keysIn: keys.every(k => k.left >= 0 && k.right <= innerWidth) }; });
+      ok(m.sw <= m.iw && m.keysIn && !m.under.length, `${w}x${h}, ${v}: nothing spills sideways, the corner keys cover nothing`, m);
       if (v === 'stars' || w <= 600) await p.screenshot({ path: OUT + v + '_' + w + 'x' + h + '.png' });
     }
   }
-  await p.click('#ndPick button[data-v="stars"]'); await sleep(400);
+  await setDoor('stars'); await sleep(400);
 
   ok(!errs.length, 'no errors on the page', errs.slice(0, 5));
   const away = asked.filter(u => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:') && u !== 'about:blank');

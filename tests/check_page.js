@@ -50,8 +50,8 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   await p.evaluate(() => window.__nx.room('home')); await sleep(600);
   // About
   await p.click('#aboutKey'); await sleep(500);
-  const ab = await p.evaluate(() => ({ open: !document.getElementById('about').hidden, ver: document.getElementById('abVer').textContent, where: document.getElementById('abWhere').textContent, focus: document.activeElement.id }));
-  ok(ab.open && ab.ver === '0.3' && ab.focus === 'abClose', 'About opens with the version, its Close key in hand', ab);
+  const ab = await p.evaluate(() => ({ open: !document.getElementById('about').hidden, ver: document.getElementById('abVer').textContent, page: document.querySelector('meta[name="version"]').content, where: document.getElementById('abWhere').textContent, focus: document.activeElement.id }));
+  ok(ab.open && ab.ver && ab.ver === ab.page && ab.focus === 'abClose', 'About opens with the page\'s version, its Close key in hand', ab);
   await p.screenshot({ path: OUT + 'about.png' });
   await p.keyboard.press('Escape'); await sleep(300);
   ok(await p.evaluate(() => document.getElementById('about').hidden && document.activeElement.id === 'aboutKey'), 'Escape closes About and gives the focus back');

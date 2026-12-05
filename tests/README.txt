@@ -11,14 +11,15 @@ check_page.js: no errors; the side bar folds away and comes back, and the fold i
 across a new start; the top bar's fold; About; Help; the narrow widths.
 check_sphere.js: the sphere as one key: every part of it lifts under a mouse, sinks
 when pressed, and a press on it opens the next device, turning the sphere to bring
-that device's jewel to the front; Motion: Still; the keyboard; a finger.
+that device's jewel to the front; the knot at its heart plays and shows no card (from 0.4);
+Motion: Still; the keyboard; a finger.
 check_door.js: the door at the start (from 0.3): the constellation by default, the sphere
-and the vault chosen at its corner and under Display, and kept from one start to the next;
-going in through each, and the sound for entering Nexus, once; Someone else; the knot in the
-top bar opening the door again; the light at its corner; the switch that opens straight to
-the app; the Guide and Help; the keyboard; Motion: Still; the app behind the door out of
-reach and its drawings at rest; eight window sizes, each door. It draws with WebGL in
-software (Chromium's SwiftShader), so it is slower than the other two.
+and the vault chosen under Display (from 0.4 the door has no chooser of its own), and kept
+from one start to the next; going in through each, and the sound for entering Nexus, once;
+Someone else; the knot in the top bar opening the door again; the light at its corner; the
+switch that opens straight to the app; the Guide and Help; the keyboard; Motion: Still; the
+app behind the door out of reach and its drawings at rest; eight window sizes, each door.
+It draws with WebGL in software (Chromium's SwiftShader), so it is slower than the other two.
 The door stands over the page at each start: check_page.js and check_sphere.js set it
 aside after each load, as they check the page behind it.
 
