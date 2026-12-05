@@ -19,7 +19,9 @@ and the vault chosen under Display (from 0.4 the door has no chooser of its own)
 from one start to the next; going in through each, and the sound for entering Nexus, once;
 Someone else; the knot in the top bar opening the door again; the light at its corner; the
 switch that opens straight to the app; the Guide and Help; the keyboard; Motion: Still; the
-app behind the door out of reach and its drawings at rest; eight window sizes, each door.
+app behind the door out of reach and its drawings at rest; eight window sizes, each door;
+and the sphere and the vault standing whole in the window at six of a computer's sizes, a
+shorter window never showing a larger figure (from 0.7).
 It draws with WebGL in software (Chromium's SwiftShader), so it is slower than the others.
 check_rooms.js: the rooms (from 0.5): each opens at its top, with its name in the window's
 title, its mark of the example (but the Guide and Settings) and a key back to Home; every

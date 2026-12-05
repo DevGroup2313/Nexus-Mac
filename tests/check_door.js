@@ -1,6 +1,7 @@
 // Checks Nexus's door: the constellation by default, the sphere and the vault as its alternates, chosen under Display alone (from 0.4 the door
 // has no chooser of its own); going in; the knot in the top bar opening it again; the light at its corner; the switch that opens straight to the
-// app; the Guide; the sound for entering Nexus; the keyboard; Still motion; the narrow widths; no errors.
+// app; the Guide; the sound for entering Nexus; the keyboard; Still motion; the narrow widths; the sphere and the vault whole in the window
+// (from 0.7); no errors.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nxd_';
@@ -202,6 +203,26 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
       ok(m.sw <= m.iw && m.keysIn && !m.under.length, `${w}x${h}, ${v}: nothing spills sideways, the corner keys cover nothing`, m);
       if (v === 'stars' || w <= 600) await p.screenshot({ path: OUT + v + '_' + w + 'x' + h + '.png' });
     }
+  }
+
+  // 15. the sphere and the vault stand whole in the window (from 0.7): at a computer's usual window sizes the door needs no scrolling, and its
+  // Enter and its foot are in view; and a shorter window never shows a larger figure
+  const fitSizes = [[1920, 1080], [1536, 864], [1440, 900], [1366, 768], [1280, 800], [1024, 768]];
+  for (const v of ['sphere', 'vault']) {
+    await setDoor(v);
+    for (const [w, h] of fitSizes) {
+      await p.setViewportSize({ width: w, height: h }); await sleep(700);
+      const f = await p.evaluate(() => { const d = document.getElementById('introDoor'), sec = document.getElementById('ndD' + d.getAttribute('data-design'));
+        d.scrollTop = 0; const k = sec.querySelector('[data-nd-enter]').getBoundingClientRect(), ft = document.getElementById('ndFoot').getBoundingClientRect();
+        return { over: d.scrollHeight - d.clientHeight, enter: Math.round(k.bottom), foot: Math.round(ft.bottom), ih: innerHeight }; });
+      ok(f.over <= 0 && f.enter <= f.ih && f.foot <= f.ih, `${w}x${h}, ${v}: the door stands whole in the window, without scrolling`, f);
+    }
+    const figs = [];
+    for (const h of [1000, 900, 820, 768, 700]) {
+      await p.setViewportSize({ width: 1440, height: h }); await sleep(700);
+      figs.push(await p.evaluate(v => document.getElementById(v === 'sphere' ? 'ndSphBox' : 'ndVault').offsetHeight, v));
+    }
+    ok(figs.every((x, i) => !i || x <= figs[i - 1]), `${v}: a shorter window never shows a larger figure`, figs);
   }
   await setDoor('stars'); await sleep(400);
 
