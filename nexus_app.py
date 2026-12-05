@@ -29,7 +29,7 @@ import urllib.request
 APP_NAME = "Nexus"
 PAGE = "nexus.html"
 PORT0 = 17986          # Nexus's own port (Phaistos uses 17973), and the nine after it if it is taken
-VERSION = "0.5"
+VERSION = "0.6"
 PAPER = "#EEF2FB"      # the window's colour while the page opens: the page's own day paper
 
 

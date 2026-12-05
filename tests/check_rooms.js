@@ -1,7 +1,7 @@
 // Checks Nexus's rooms (from 0.5): each of the fourteen opens, names itself in the window's title and opens at its top; every key in
 // it answers (a notice, a change of what it shows, a move to its part, another room, the door, Display or About); nothing spills
 // sideways at four widths, by day and by night; Home's keys lead to their rooms; Settings' choices are real and kept; Display stays
-// open while its choices are pressed; the keyboard keeps its place; no errors. It uses the page's example home only (invented devices) and reads nothing of anyone's.
+// open while its choices are pressed; a switch's name turns it (from 0.6); the keyboard keeps its place; no errors. It uses the page's example home only (invented devices) and reads nothing of anyone's.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nx_rooms_';
@@ -85,6 +85,17 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   ok(await p.evaluate(() => document.querySelector('#rv-done .title').textContent === 'Fire tablet'), 'Devices shows the same device');
   await go('home'); await sleep(150);
   ok(await p.evaluate(() => document.getElementById('dvTitle').textContent === 'Fire tablet'), 'and so does Home');
+
+  // the name of a switch under Alerts turns it, as a label does; the device a restore comes from leads to the list of devices (from 0.6)
+  await go('alerts'); await sleep(100);
+  const lab = '#room .tlab[data-k="earn.copy"]';
+  const swv = () => p.evaluate(() => (document.querySelector('#room .seg[aria-label="A copy that fails"] [aria-pressed="true"]') || {}).textContent);
+  const s0 = await swv(); await p.click(lab); await sleep(120); const s1 = await swv(); await p.click(lab); await sleep(120); const s2 = await swv();
+  ok(['On', 'Off'].includes(s0) && s1 !== s0 && s2 === s0, 'Alerts: the name of a switch turns it, as a label does', [s0, s1, s2]);
+  await go('backups'); await sleep(100); await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(80);
+  await p.click('#room .fromk'); await sleep(300);
+  const ftop = await p.evaluate(() => Math.round(document.getElementById('rv-devices').getBoundingClientRect().top));
+  ok(ftop >= 0 && ftop < 300, 'Backups: the device a restore comes from leads to the list of devices', ftop);
 
   // 4. Home's keys lead to their rooms
   const homeKey = async (sel, room, part, name) => { await go('home'); await sleep(100); await p.evaluate(() => window.scrollTo(0, 0)); await p.click(sel); await sleep(250);

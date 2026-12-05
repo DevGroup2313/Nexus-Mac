@@ -25,8 +25,8 @@ check_rooms.js: the rooms (from 0.5): each opens at its top, with its name in th
 title, its mark of the example (but the Guide and Settings) and a key back to Home; every
 key in every room answers; the keys that change what a room shows; Home's keys that lead to
 the rooms; the keyboard's focus; Settings, whose choices are kept and can be forgotten;
-Display, which stays open while its choices are pressed; and nothing spilling sideways at
-four widths, by day and by night.
+Display, which stays open while its choices are pressed; the name of a switch under Alerts,
+which turns it (from 0.6); and nothing spilling sideways at four widths, by day and by night.
 The door stands over the page at each start: check_page.js, check_sphere.js and
 check_rooms.js set it aside after each load, as they check the page behind it.
 
