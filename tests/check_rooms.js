@@ -1,7 +1,8 @@
 // Checks Nexus's rooms (from 0.5): each of the fourteen opens, names itself in the window's title and opens at its top; every key in
 // it answers (a notice, a change of what it shows, a move to its part, another room, the door, Display or About); nothing spills
 // sideways at four widths, by day and by night; Home's keys lead to their rooms; Settings' choices are real and kept; Display stays
-// open while its choices are pressed; a switch's name turns it (from 0.6); the keyboard keeps its place; no errors. It uses the page's example home only (invented devices) and reads nothing of anyone's.
+// open while its choices are pressed; a switch's name turns it (from 0.6); the Guide's parts under their divider tabs (from 0.9);
+// the keyboard keeps its place; no errors. It uses the page's example home only (invented devices) and reads nothing of anyone's.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nx_rooms_';
@@ -38,7 +39,8 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   const sig = () => p.evaluate(() => {
     const t = document.getElementById('toast'), d = document.getElementById('introDoor'), m = document.getElementById('menu'), a = document.getElementById('about');
     let h = 0; const s = document.getElementById('room').innerHTML; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    return { toast: t.classList.contains('on') ? t.textContent : '', room: window.__nx.st.room, y: Math.round(scrollY), html: h, door: !!d && !d.hidden, menu: m.classList.contains('on'), about: !a.hidden };
+    const tour = !!(window.__sg && window.__sg.tour && window.__sg.tour.state().on);
+    return { toast: t.classList.contains('on') ? t.textContent : '', room: window.__nx.st.room, y: Math.round(scrollY), html: h, door: !!d && !d.hidden, menu: m.classList.contains('on'), about: !a.hidden, tour };
   });
   const clean = () => p.evaluate(() => { const t = document.getElementById('toast'); t.classList.remove('on'); t.textContent = ''; document.getElementById('menu').classList.remove('on'); });
   let pressed = 0; const silent = [];
@@ -56,9 +58,10 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
       try { await el.click({ timeout: 5000 }); } catch (e) { quiet++; silent.push(r + ': ' + k.text + ' could not be pressed'); continue; }
       await sleep(k.a === 'display' ? 120 : 60); pressed++;
       const after = await sig();
-      let answered = !!after.toast || after.room !== b0.room || after.html !== b0.html || Math.abs(after.y - b0.y) > 4 || after.door || after.menu || after.about;
+      let answered = !!after.toast || after.room !== b0.room || after.html !== b0.html || Math.abs(after.y - b0.y) > 4 || after.door || after.menu || after.about || after.tour;
       if ((k.a === 'st' || k.a === 'pick') && !answered) answered = await p.evaluate((s) => { const e = document.querySelector('#room ' + s); return !!e && e.getAttribute('aria-pressed') === 'true'; }, k.sel);  // already the choice
       if (!answered) { quiet++; silent.push(r + ': ' + k.text + ' ' + k.sel); }
+      if (after.tour) { await p.evaluate(() => window.__sg.tour.end(false, 'quiet')); await sleep(150); }  // a Show me, or the book's plaque, starts the tour (from 0.9)
       if (after.door) { await p.evaluate(() => window.__nx.door.close()); await sleep(200); await noDoor(); }
       if (after.about) { await p.click('#abClose'); await sleep(60); }
       if (after.room !== r) { await go(r); await sleep(80); }
@@ -75,10 +78,34 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   ok(/on 5 devices/.test(c0) && /on 6 devices/.test(c1), 'Files: a device pressed keeps the folder on it too', [c0, c1]);
   await go('record'); await sleep(80); await p.click('#room [data-a="pick"][data-k="rec"][data-v="refused"]'); await sleep(80);
   ok(await p.evaluate(() => document.querySelectorAll('#rv-log .log .svc').length) === 2, 'Record: Refused shows the two refused knocks');
-  await go('guide'); await sleep(80); await p.click('#room [data-a="gAll"]'); await sleep(80);
-  ok(await p.evaluate(() => [...document.querySelectorAll('#room .ga')].every(g => !g.hidden && g.textContent.length > 40)), 'the Guide: Open every part opens all eleven');
-  await p.click('#room [data-a="gq"][data-v="door"]'); await sleep(80);
-  ok(await p.evaluate(() => document.getElementById('ga-door').hidden && document.querySelector('[data-a="gq"][data-v="door"]').getAttribute('aria-expanded') === 'false'), 'the Guide: a part pressed again closes');
+  // the Guide (from 0.9): a divider tab for each group of the side bar; the tab pressed comes forward with its group's parts, and the
+  // part pressed shows its words beside them; every part has its words; the arrows, Home and End move along the tabs
+  await go('guide'); await sleep(80);
+  const gx = () => p.evaluate(() => {
+    const ts = [...document.querySelectorAll('#rv-guide [role="tab"]')], on = ts.filter(t => t.getAttribute('aria-selected') === 'true'), pg = document.getElementById('gx-page'),
+      sl = pg && pg.querySelector('.gx-slip'), pr = pg ? [...pg.querySelectorAll('.gx-it[aria-pressed="true"]')] : [];
+    return { tabs: ts.length, one: on.length, on: on[0] ? on[0].querySelector('span').textContent : '', focus: on[0] ? on[0].tabIndex : -9,
+      parts: pg ? pg.querySelectorAll('.gx-it').length : 0, read: sl ? sl.querySelector('h4').textContent : '', words: sl ? sl.textContent.length : 0,
+      pressed: pr.map(b => b.getAttribute('data-v')), joined: !!pg && !!on[0] && pg.getAttribute('aria-labelledby') === on[0].id,
+      active: document.activeElement ? document.activeElement.getAttribute('data-v') : '' }; });
+  const g0 = await gx();
+  ok(g0.tabs === 7 && g0.one === 1 && g0.on === 'Getting about' && g0.focus === 0 && g0.parts === 5 && g0.read === 'The door' && g0.pressed.join() === 'door' && g0.joined,
+    'the Guide: seven divider tabs, Getting about in front with its five parts, The door read beside them', g0);
+  await p.click('#rv-guide [role="tab"][data-v="3"]'); await sleep(80); const g1 = await gx();
+  ok(g1.on === 'Watch' && g1.one === 1 && g1.parts === 3 && g1.read === 'Alerts' && g1.joined, 'the Guide: the tab Watch comes forward with its three parts', g1);
+  await p.click('#gx-page .gx-it[data-v="security"]'); await sleep(80); const g2 = await gx();
+  ok(g2.read === 'Security' && g2.pressed.join() === 'security' && g2.words > 120 && g2.active === 'security', 'the Guide: a part pressed shows its words, its name kept in hand', g2);
+  const every = await p.evaluate(async () => { const out = [];
+    for (const t of [...document.querySelectorAll('#rv-guide [role="tab"]')]) { t.click(); await new Promise(r => setTimeout(r, 30));
+      for (const v of [...document.querySelectorAll('#gx-page .gx-it')].map(e => e.getAttribute('data-v'))) {  // each press draws the sheet again: find each part afresh
+        const it = () => document.querySelector('#gx-page .gx-it[data-v="' + v + '"]'); it().click(); await new Promise(r => setTimeout(r, 20));
+        const sl = document.querySelector('#gx-page .gx-slip'), h = sl && sl.querySelector('h4'), b = it();
+        out.push({ v, ok: !!sl && !!b && sl.id === 'rv-ga-' + v && !!h && h.textContent === b.querySelector('b').textContent && b.getAttribute('aria-pressed') === 'true' && sl.textContent.length > 80 }); } }
+    return out; });
+  ok(every.length === 24 && every.every(x => x.ok), 'the Guide: all 24 parts, each with its words', every.filter(x => !x.ok));
+  await p.focus('#rv-guide [role="tab"][aria-selected="true"]'); const kb = [];
+  for (const k of ['Home', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'End']) { await p.keyboard.press(k); await sleep(60); const g = await gx(); kb.push(g.on + (g.active === String(['Getting about', 'Keep', 'Join', 'Watch', 'Help', 'Your look', 'Good to know'].indexOf(g.on)) ? '' : ' (focus lost)')); }
+  ok(kb.join() === 'Getting about,Keep,Getting about,Good to know,Good to know', 'the Guide: Home, the arrows and End move along the tabs, the focus with them', kb);
   await go('backups'); await sleep(80); await p.click('#room [data-a="seldev"][data-i="5"]'); await sleep(100);
   ok(await p.evaluate(() => window.__nx.st.sel === 5 && document.querySelector('#rv-device .title').textContent === 'Fire tablet'), 'Backups: the device chosen is Home\'s own (the Fire tablet)');
   await go('devices'); await sleep(80);

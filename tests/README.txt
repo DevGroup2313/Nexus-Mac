@@ -1,6 +1,6 @@
 NEXUS  |  the page's checks
 
-Five checks, run with Node and Playwright against the page served from this folder
+Six checks, run with Node and Playwright against the page served from this folder
 (any local web server, for example: python3 -m http.server 8195):
 
   node tests/check_page.js   http://127.0.0.1:8195/nexus.html [where the pictures go]
@@ -8,6 +8,7 @@ Five checks, run with Node and Playwright against the page served from this fold
   node tests/check_door.js   http://127.0.0.1:8195/nexus.html [where the pictures go]
   node tests/check_rooms.js  http://127.0.0.1:8195/nexus.html [where the pictures go]
   node tests/check_signin.js http://127.0.0.1:8195/nexus.html [where the pictures go]
+  node tests/check_guide.js  http://127.0.0.1:8195/nexus.html [where the pictures go]
 
 check_page.js: no errors; the side bar folds away and comes back, and the fold is kept
 across a new start; the top bar's fold, and the person key, which waits for someone to be
@@ -32,7 +33,10 @@ title, its mark of the example (but the Guide and Settings) and a key back to Ho
 key in every room answers; the keys that change what a room shows; Home's keys that lead to
 the rooms; the keyboard's focus; Settings, whose choices are kept and can be forgotten;
 Display, which stays open while its choices are pressed; the name of a switch under Alerts,
-which turns it (from 0.6); and nothing spilling sideways at four widths, by day and by night.
+which turns it (from 0.6); the Guide's parts under their divider tabs, each with its words,
+and the tabs by the keyboard (from 0.9); and nothing spilling sideways at four widths, by
+day and by night. A key that starts the tour counts as answering, and the tour is ended
+before the next key is pressed.
 check_signin.js: the sign-in, the people and their levels (from 0.8): the first start; the
 ten words, two of them asked back; what is kept (neither the passkey nor the words in the
 clear; the rounds; the sealed data key; the household's list, its signature checked with
@@ -42,9 +46,21 @@ reaches; each person's own look, sealed; a forgotten passkey and the ten words; 
 person; the owner's hand on levels, on starting a space again and on removing someone; a
 list changed outside Nexus, and one signed with another key; five wrong passkeys and the
 lock after time away, with the page's clock run forward.
+check_guide.js: the Guide and the tour (from 0.9): the door's Take the tour and Read the
+Guide; the Guide's head, its counts and its keys; the open golden book (its contents, the
+chapter to take next and its gold plaque, its lean toward the pointer); the tour chapter
+by chapter and What is new; every part under its divider tab, with Show me and the key
+that opens its room; Help and F1 at the part of the room in hand; Show me and End the
+tour, with everything put back; the tour itself (the arrows, the cards between chapters,
+what it presses, Chapters, Escape, Back, a card moved by hand, Home's choices and both
+folds put back); Carry on; the end and its first steps, Make Nexus yours opening the door
+at You; Motion: Still; then, with an invented household made through the sign-in, Who
+is in, a shorter tour at A little with the parts beyond it saying so, a night look at
+Some, each person's place in the tour their own, and a phone's width.
 The door stands over the page at each start: check_page.js, check_sphere.js and
-check_rooms.js set it aside after each load, as they check the page behind it.
+check_rooms.js set it aside after each load, as they check the page behind it;
+check_guide.js goes in by the door's own keys.
 
 Each line says PASS or FAIL; the last line counts them. They use the page's example
 home only (invented devices) and, for the sign-in, an invented household (Ora, Bram,
-Cleo, Ida and Eli); they read and write nothing of anyone's.
+Cleo, Ida and Eli; for the Guide, Mira, Pip and Wren); they read and write nothing of anyone's.
